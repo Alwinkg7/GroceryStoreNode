@@ -6,14 +6,14 @@ export default function CommentForm({ postId, onCommentAdded }) {
   const [message, setMessage] = useState("");
   const dispatch = useDispatch();
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!message.trim()) return;
 
-    await dispatch(addComment({ postId, message })).unwrap(); // ✅ pass object
+    await dispatch(addComment({ postId, content: message }));
     setMessage("");
-    onCommentAdded?.(); // optional callback to refresh comments
-  }
+    onCommentAdded(message);
+  };
 
   return (
     <form onSubmit={handleSubmit}>

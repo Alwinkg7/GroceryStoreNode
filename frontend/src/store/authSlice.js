@@ -1,25 +1,37 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import axios from 'axios';
 
-const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
-const TOKEN_KEY = 'authToken'
-const USER_KEY = 'authUser'
+const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const TOKEN_KEY = 'authToken';
+const USER_KEY = 'authUser';
 
-export const registerUser = createAsyncThunk('auth/register', async ({ name, email, password }) => {
-  const res = await fetch(`${API}/auth/register`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, password })
-  })
-  if (!res.ok) throw new Error(await res.text())
-  return res.json()
-})
+// Register user
+export const registerUser = createAsyncThunk(
+  'auth/register',
+  async ({ name, email, password }) => {
+    try {
+      const res = await axios.post(`${API}/auth/register`, { name, email, password });
+      return res.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.message || 'Register failed');
+    }
+  }
+);
 
-export const loginUser = createAsyncThunk('auth/login', async ({ email, password }) => {
-  const res = await fetch(`${API}/auth/login`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password })
-  })
-  if (!res.ok) throw new Error(await res.text())
-  return res.json()
-})
+// Login user
+export const loginUser = createAsyncThunk(
+  'auth/login',
+  async ({ email, password }) => {
+    try {
+      const res = await axios.post(`${API}/auth/login`, { email, password });
+      return res.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.message || 'Login failed');
+    }
+  }
+);
 
+// Initial state
 const initialState = (() => {
   try {
     return {
@@ -27,41 +39,43 @@ const initialState = (() => {
       user: JSON.parse(localStorage.getItem(USER_KEY) || 'null'),
       status: 'idle',
       error: ''
-    }
+    };
   } catch {
-    return { token: '', user: null, status: 'idle', error: '' }
+    return { token: '', user: null, status: 'idle', error: '' };
   }
-})()
+})();
 
+// Slice
 const slice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
     logout(state) {
-      state.token = ''
-      state.user = null
-      localStorage.removeItem(TOKEN_KEY)
-      localStorage.removeItem(USER_KEY)
+      state.token = '';
+      state.user = null;
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
     }
   },
   extraReducers: builder => {
     builder
+      // Register
       .addCase(registerUser.pending, (s) => { s.status = 'loading'; s.error = '' })
-      .addCase(registerUser.fulfilled, (s) => { s.status = 'succeeded' })
-      .addCase(registerUser.rejected, (s, a) => { s.status = 'failed'; s.error = a.error.message || 'Register failed' })
+      .addCase(registerUser.fulfilled, (s) => { s.status = 'succeeded'; })
+      .addCase(registerUser.rejected, (s, a) => { s.status = 'failed'; s.error = a.error.message || 'Register failed'; })
+
+      // Login
       .addCase(loginUser.pending, (s) => { s.status = 'loading'; s.error = '' })
       .addCase(loginUser.fulfilled, (s, a) => {
-        s.status = 'succeeded'
-        s.token = a.payload.token
-        s.user = a.payload.user
-        localStorage.setItem(TOKEN_KEY, s.token)
-        localStorage.setItem(USER_KEY, JSON.stringify(s.user))
+        s.status = 'succeeded';
+        s.token = a.payload.token;
+        s.user = a.payload.user;
+        localStorage.setItem(TOKEN_KEY, s.token);
+        localStorage.setItem(USER_KEY, JSON.stringify(s.user));
       })
-      .addCase(loginUser.rejected, (s, a) => { s.status = 'failed'; s.error = a.error.message || 'Login failed' })
+      .addCase(loginUser.rejected, (s, a) => { s.status = 'failed'; s.error = a.error.message || 'Login failed'; });
   }
-})
+});
 
-export const { logout } = slice.actions
-export default slice.reducer
-
-
+export const { logout } = slice.actions;
+export default slice.reducer;

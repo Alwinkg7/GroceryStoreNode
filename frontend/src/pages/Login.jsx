@@ -1,24 +1,28 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useDispatch, useSelector } from 'react-redux'
-import { loginUser } from '../store/authSlice'
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { loginUser } from '../store/authSlice';
 
 export default function Login() {
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const navigate = useNavigate()
-  const dispatch = useDispatch()
-  const { status, error } = useSelector(s => s.auth)
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { status, error } = useSelector((state) => state.auth);
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    if (!email.trim() || !password.trim()) return
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!email.trim() || !password.trim()) return;
 
     try {
-      await dispatch(loginUser({ email: email.trim(), password: password.trim() })).unwrap()
-      navigate('/')
-    } catch {}
-  }
+      // Dispatch loginUser thunk
+      await dispatch(loginUser({ email: email.trim(), password: password.trim() })).unwrap();
+      // Redirect on success
+      navigate('/');
+    } catch {
+      // error is already in the slice, no need to do anything here
+    }
+  };
 
   return (
     <div className="container">
@@ -28,7 +32,7 @@ export default function Login() {
         <input
           type="email"
           value={email}
-          onChange={e => setEmail(e.target.value)}
+          onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
         />
 
@@ -36,7 +40,7 @@ export default function Login() {
         <input
           type="password"
           value={password}
-          onChange={e => setPassword(e.target.value)}
+          onChange={(e) => setPassword(e.target.value)}
           placeholder="Enter your password"
         />
 
@@ -44,10 +48,12 @@ export default function Login() {
           {status === 'loading' ? 'Logging in...' : 'Login'}
         </button>
 
-        {error && <p className="error">{error}</p>}
+        {status === 'failed' && <p className="error">{error}</p>}
 
-        <p>If not signed up, click here: <Link to="/register">Register</Link></p>
+        <p>
+          If not signed up, click here: <Link to="/register">Register</Link>
+        </p>
       </form>
     </div>
-  )
+  );
 }
